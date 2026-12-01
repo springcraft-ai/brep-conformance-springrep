@@ -45,14 +45,8 @@ fn seg(segment: Segment, name: &str) -> NamedSegment {
 fn sketch(p: &profile::Profile) -> Result<Profile, Refusal> {
     let segment = |s: &profile::Seg| -> Result<Segment, Refusal> {
         if let profile::Seg::Spline(sp) = s {
-            if sp.degree != 3 {
-                return Err(Refusal::unsupported(format!(
-                    "a periodic spline of degree {}; only cubic",
-                    sp.degree
-                )));
-            }
             let ctrl = sp.ctrl.iter().map(|c| Vec3::new(c[0], c[1], 0.0)).collect();
-            let curve = BSpline::periodic_cubic(sp.knots.clone(), ctrl).map_err(refusal)?;
+            let curve = BSpline::periodic(sp.degree, sp.knots.clone(), ctrl).map_err(refusal)?;
             return Ok(Segment::Spline {
                 curve,
                 reversed: false,
@@ -420,7 +414,7 @@ impl Kernel for Springrep {
         radii: &[f64],
     ) -> Result<Brep, Refusal> {
         if edges.len() != radii.len() {
-            return Err(Refusal::failed(format!(
+            return Err(Refusal::invalid(format!(
                 "{} edges but {} radii",
                 edges.len(),
                 radii.len()
