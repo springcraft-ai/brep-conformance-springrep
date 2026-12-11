@@ -870,7 +870,7 @@ mod tests {
 
     /// The `ASSET_GENERATOR` the published shapes were drawn under, and the fingerprint of what
     /// springrep's `display` drew then.
-    const DRAWN_UNDER: (&str, u64) = ("9", 0x0343aed8e5a55af7);
+    const DRAWN_UNDER: (&str, u64) = ("10", 0x0343aed8e5a55af7);
 
     fn fnv(h: &mut u64, x: i64) {
         for b in x.to_le_bytes() {
