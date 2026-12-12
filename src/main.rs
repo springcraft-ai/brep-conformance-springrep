@@ -123,12 +123,24 @@ fn faces_at(b: &Brep, points: &[model::Vec3]) -> Result<Vec<FaceId>, Refusal> {
     points.iter().map(|&p| face_at(b, p)).collect()
 }
 
-/// The face a point lies on, within the contract's `10·ε` of it.
+/// The face a point lies on, within the contract's `10·ε` of it. springrep answers with one face
+/// even where the point lies on an edge between two, so a point that an edge of two faces passes
+/// within `10·ε` of is one the adapter does not choose for. A seam, where a face meets itself,
+/// has one face on both sides.
 fn face_at(b: &Brep, p: model::Vec3) -> Result<FaceId, Refusal> {
-    match measure::face_at(b, v3(p)) {
-        Some((f, d)) if d <= 10.0 * tol::LINEAR => Ok(f),
-        _ => Err(Refusal::invalid(format!("no face passes through {p:?}"))),
+    let f = match measure::face_at(b, v3(p)) {
+        Some((f, d)) if d <= 10.0 * tol::LINEAR => f,
+        _ => return Err(Refusal::invalid(format!("no face passes through {p:?}"))),
+    };
+    if let Some((e, d)) = measure::edge_at(b, v3(p))
+        && d <= 10.0 * tol::LINEAR
+        && b.edge_uses(e).iter().any(|&c| b.coedge_face(c) != f)
+    {
+        return Err(Refusal::unsupported(
+            "a point on an edge or a vertex, where several faces meet",
+        ));
     }
+    Ok(f)
 }
 
 /// The sketch plane holding the frame's z axis, with x along the frame's x: revolving a profile
