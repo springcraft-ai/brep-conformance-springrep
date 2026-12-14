@@ -10,7 +10,7 @@ use springrep::{
     blend, boolean, check,
     distance::{self, Selection},
     edit,
-    geom::{BSpline, Curve},
+    geom::{BSpline, Curve, NurbsCurve},
     loft::{Section, loft},
     math::{Frame, Transform, Vec2, Vec3},
     measure, overlap, primitive,
@@ -46,10 +46,19 @@ fn sketch(p: &profile::Profile) -> Result<Profile, Refusal> {
     let segment = |s: &profile::Seg| -> Result<Segment, Refusal> {
         if let profile::Seg::Spline(sp) = s {
             let ctrl = sp.ctrl.iter().map(|c| Vec3::new(c[0], c[1], 0.0)).collect();
-            let curve = BSpline::periodic(sp.degree, sp.knots.clone(), ctrl).map_err(refusal)?;
-            return Ok(Segment::Spline {
-                curve,
-                reversed: false,
+            // The suite's closed spline is the unclamped curve over its knots, which is what the
+            // kernel takes above degree 3 and marks periodic because its ends meet.
+            return Ok(if sp.degree > 3 {
+                Segment::Nurbs {
+                    curve: NurbsCurve::new(sp.degree, sp.knots.clone(), ctrl, None)
+                        .map_err(refusal)?,
+                    reversed: false,
+                }
+            } else {
+                Segment::Spline {
+                    curve: BSpline::periodic(sp.degree, sp.knots.clone(), ctrl).map_err(refusal)?,
+                    reversed: false,
+                }
             });
         }
         Ok(match *s {
@@ -85,7 +94,20 @@ fn sketch(p: &profile::Profile) -> Result<Profile, Refusal> {
                 w,
             )
             .map_err(refusal)?,
-            profile::Seg::Gn { .. } => return Err(Refusal::unsupported("a blend-section segment")),
+            profile::Seg::Gn {
+                a,
+                apex,
+                b,
+                order,
+                w,
+            } => Segment::gn(
+                Vec2::new(a[0], a[1]),
+                Vec2::new(apex[0], apex[1]),
+                Vec2::new(b[0], b[1]),
+                order,
+                w,
+            )
+            .map_err(refusal)?,
             profile::Seg::Spline(_) => unreachable!(),
             _ => return Err(Refusal::unsupported("a segment of an unknown kind")),
         })
