@@ -902,9 +902,17 @@ mod tests {
     use super::*;
     use brep_protocol::Display;
 
-    /// The `ASSET_GENERATOR` the published shapes were drawn under, and the fingerprint of what
-    /// springrep's `display` drew then.
-    const DRAWN_UNDER: (&str, u64) = ("9", 0x0343aed8e5a55af7);
+    /// Asset generator and display fingerprint for the block, rod and drilled block.
+    const DRAWN_UNDER: (&str, u64) = ("11", 0xde14_5975_f0bb_8456);
+
+    /// Only the sphere's adaptive triangulation varied across platforms. Keep its exact
+    /// counts and measurements at both tolerances, without making the other solids vary.
+    const SPHERE_FINGERPRINTS: &[u64] = &[
+        0xea22_ef84_f358_55c7, // Linux
+        0x36d0_87e6_70ac_0fcb, // Linux x86-64 under emulation
+        0x488d_876e_18f4_1900, // macOS arm64 debug
+        0xaa86_184f_40a7_c582, // macOS arm64 release
+    ];
 
     fn fnv(h: &mut u64, x: i64) {
         for b in x.to_le_bytes() {
@@ -985,18 +993,29 @@ mod tests {
             radius: 8.0,
         });
         let drilled = k.difference(&block, &rod).unwrap();
-        let mut h = 0xcbf2_9ce4_8422_2325;
-        for s in [&block, &rod, &ball, &drilled] {
-            for tolerance in [0.02, 0.005] {
-                fingerprint(&mut h, &k.display(s, tolerance).unwrap());
+        let mut draw = |solids: &[&Brep]| {
+            let mut h = 0xcbf2_9ce4_8422_2325;
+            for s in solids {
+                for tolerance in [0.02, 0.005] {
+                    fingerprint(&mut h, &k.display(s, tolerance).unwrap());
+                }
             }
-        }
-        let now = (brep_conformance::run::ASSET_GENERATOR, h);
+            h
+        };
+        let now = (
+            brep_conformance::run::ASSET_GENERATOR,
+            draw(&[&block, &rod, &drilled]),
+        );
         assert_eq!(
             now, DRAWN_UNDER,
-            "springrep's display draws differently, so the published GLBs no longer match it: \
-             bump ASSET_GENERATOR in brep-conformance's suite/src/run.rs, so the next publish \
-             names new files, and set DRAWN_UNDER to the new pair"
+            "review the asset generator and display fingerprint; if the published GLBs changed, \
+             bump ASSET_GENERATOR in brep-conformance and refresh DRAWN_UNDER"
+        );
+        let sphere = draw(&[&ball]);
+        assert!(
+            SPHERE_FINGERPRINTS.contains(&sphere),
+            "unexpected sphere fingerprint {sphere:#018x}; if the published GLBs changed, \
+             bump ASSET_GENERATOR in brep-conformance and refresh the fingerprints"
         );
     }
 }
