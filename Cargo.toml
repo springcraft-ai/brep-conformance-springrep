@@ -8,7 +8,7 @@ publish = false
 
 [dependencies]
 brep-protocol = "2"
-springrep = "=2.4.0"
+springrep = "=2.5.0"
 
 [dev-dependencies]
 brep-conformance = { git = "https://github.com/springcraft-ai/brep-conformance", rev = "5251bd930431dadb352908f752fc5ace4fe968a5" }
