@@ -233,9 +233,9 @@ dependencies = [
 
 [[package]]
 name = "springrep"
-version = "2.6.1"
+version = "2.7.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "492a14fd0cd6528f430eaff9c80067c4f86f1c549cd4434722d75b4eb05092a9"
+checksum = "67cd0c25bb7703749e2010c8c60342964e631d0e8f8ac4d243b4cc18adf90709"
 
 [[package]]
 name = "springrep-adapter"
